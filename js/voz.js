@@ -44,7 +44,7 @@ function escuchar({ parcial = false, previo = '', alTexto, alFin, alAviso }) {
 
 const EJEMPLOS = [
   ['Gastos', ['Gasto de luz de noviembre en Ramón y Cajal de 120 euros', 'Comunidad de Sigüenza 60 euros todos los meses']],
-  ['Cobros', ['Miguel ha pagado el alquiler de noviembre', 'Reparte la luz de Juan de Ledesma, 120 euros, de octubre']],
+  ['Cobros', ['Miguel ha pagado el alquiler de noviembre', 'Cobro de Airbnb de 250 euros en Marqués de Pickman', 'Reparte la luz de Juan de Ledesma, 120 euros, de octubre']],
   ['Inquilinos y contratos', ['Nuevo inquilino Pedro García en la habitación 2 de Juan de Ledesma desde el 1 de diciembre, 400 euros', 'Miguel se va el 30 de junio', 'Cambia el teléfono de Claudia a 654 321 987']],
   ['Pisos y reservas', ['Reserva en Marqués de Pickman de Juan Pérez del 5 al 8 de diciembre por 300 euros', 'Abre Juan de Ledesma']],
 ];
@@ -117,6 +117,16 @@ function actuar(frase, aviso, { soloSiCompleto = false } = {}) {
     ejecutar({ tipo: 'form', form: 'gasto', id: null, pisoId: r.pisoId, campos, faltan: r.faltan }, frase, aviso);
     return;
   }
+  if (r.tipo === 'cobroTuristico') {
+    if (soloSiCompleto && r.importe == null) return;
+    F.formCobroTuristico(r.pisoId);
+    const form = document.querySelector('#dialogo form');
+    if (form) {
+      rellenar(form, { pisoId: r.pisoId, canal: r.canal, importe: r.importe, fecha: r.fecha, noches: r.noches });
+      notaVoz(form, frase, ['He rellenado lo marcado en color.', r.importe == null ? 'Falta el importe: complétalo aquí.' : '', 'Revisa y pulsa «Guardar».']);
+    }
+    return;
+  }
   if (r.tipo === 'cobro') {
     const cands = r.candidatos;
     if (soloSiCompleto && cands.length !== 1) return;
@@ -160,11 +170,17 @@ function ejecutar(o, frase, aviso) {
   if (o.faltan?.length) partes.push(`Falta ${o.faltan.join(', ')}: complétalo aquí.`);
   if (o.otros) partes.push(`Hay ${o.otros} gasto${o.otros > 1 ? 's' : ''} más que encajan: si no es este, búscalo en Gastos.`);
   partes.push(o.borrar ? 'Para borrarlo, pulsa «Eliminar».' : boton ? `Revisa y pulsa «${boton}».` : 'Revisa los datos.');
+  const nota = notaVoz(form, frase, partes);
+  if (o.aviso) { const a = document.createElement('p'); a.className = 'form-error'; a.textContent = o.aviso; nota.after(a); }
+}
+
+/** Aviso de arriba del formulario: qué se ha rellenado y lo que se ha oído. */
+function notaVoz(form, frase, partes) {
   const nota = document.createElement('div');
   nota.className = 'voz-nota';
-  nota.innerHTML = String(html`${partes.join(' ')}<small>Has dicho: «${frase}»</small>`);
+  nota.innerHTML = String(html`${partes.filter(Boolean).join(' ')}<small>Has dicho: «${frase}»</small>`);
   form.querySelector('.dlg-body')?.prepend(nota);
-  if (o.aviso) { const a = document.createElement('p'); a.className = 'form-error'; a.textContent = o.aviso; nota.after(a); }
+  return nota;
 }
 
 /** Pantalla de «Marcar cobrado» con la cantidad y la fecha dichas, si se dijeron. */

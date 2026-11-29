@@ -215,7 +215,20 @@ export function interpretar(texto, s, hoy) {
   const f = fecha(t, hoy);
   const piso = buscarPiso(t, s);
   const inq = buscarInquilino(t, s, hoy);
-  const esCobro = /\b(cobrado|cobrada|cobra|cobrar|cobre|me ha pagado|ha pagado|han pagado|ha abonado|ingreso del alquiler|ha ingresado|ingresado)\b/.test(t) && !/\b(gasto|factura|he pagado|pague|pagado yo)\b/.test(t);
+  const esCobro = /\b(cobro|cobros|cobrado|cobrada|cobra|cobrar|cobre|ingreso|me ha pagado|ha pagado|han pagado|ha abonado|ha ingresado|ingresado|pago de airbnb|pago de booking)\b/.test(t) && !/\b(gasto|factura|he pagado|pague|pagado yo)\b/.test(t);
+
+  // Piso turístico: los cobros son de Airbnb, Booking… (se apuntan como reserva cobrada)
+  const canal = t.match(/\b(airbnb|booking|directo)\b/)?.[1];
+  const turisticos = (s.pisos || []).filter((p) => p.modalidad === 'turistico');
+  const pisoTur = piso?.modalidad === 'turistico' ? piso : !piso && canal && turisticos.length === 1 ? turisticos[0] : null;
+  if (pisoTur && (esCobro || canal) && !/\b(gasto|comision|factura|he pagado|pague|limpieza)\b/.test(t)) {
+    const noches = t.match(/\b(\d+)\s+noches?\b/);
+    return {
+      tipo: 'cobroTuristico', texto, pisoId: pisoTur.id, canal: canal ? { airbnb: 'Airbnb', booking: 'Booking', directo: 'Directo' }[canal] : null,
+      importe: importe(t.replace(/\b\d+\s+noches?\b/g, ' ')), fecha: f.dicho || /\b(hoy|ayer)\b/.test(t) ? (f.fecha > hoy ? hoy : f.fecha) : hoy,
+      noches: noches ? Number(noches[1]) : null,
+    };
+  }
 
   if (esCobro) {
     const pisoId = piso?.id || inq?.pisoId || null;

@@ -82,6 +82,7 @@ export function vistaPiso(id) {
       <div class="head-actions">
         ${selectorMes(ym, 'mes')}
         ${p.modalidad === 'habitaciones' ? html`<button class="btn btn-primary" data-action="reparto" data-piso="${p.id}">Repartir suministros</button>` : ''}
+        ${p.modalidad === 'turistico' ? html`<button class="btn btn-primary" data-action="cobro-turistico" data-piso="${p.id}">Cobro Airbnb / Booking</button>` : ''}
         <button class="btn" data-action="editar-piso" data-id="${p.id}">${raw(ICON.edit)}<span>Datos</span></button>
       </div>
     </header>

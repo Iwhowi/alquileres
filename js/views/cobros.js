@@ -35,6 +35,7 @@ export function vistaCobros() {
     <header class="page-head">
       <div><h1>Cobros</h1><p class="muted">Recibos de contratos y reservas del turístico</p></div>
       <div class="head-actions">
+        ${app.s.pisos.some((p) => p.modalidad === 'turistico') ? html`<button class="btn" data-action="cobro-turistico">Cobro Airbnb / Booking</button>` : ''}
         ${app.s.pisos.some((p) => p.modalidad === 'habitaciones') ? html`<button class="btn" data-action="reparto">Repartir suministros</button>` : ''}
         <button class="btn btn-primary" data-action="nuevo-cobro">${raw(ICON.plus)}<span>Cobro manual</span></button>
       </div>

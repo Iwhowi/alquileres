@@ -576,6 +576,47 @@ export function formHipoteca(id, pisoId) {
 
 /* ───────────── Reservas ───────────── */
 
+/**
+ * Cobro suelto de un piso turístico (Airbnb, Booking…): lo mínimo para apuntar el dinero recibido.
+ * Se guarda como una reserva ya cobrada, así cuenta en ingresos, rentabilidad e impuestos como las demás.
+ */
+export function formCobroTuristico(pisoId) {
+  const ts = turisticos();
+  if (!ts.length) { toast('No tienes pisos turísticos.', { tipo: 'warn' }); return; }
+  const pid = ts.some((p) => p.id === pisoId) ? pisoId : ts[0].id;
+  const pendientes = app.s.reservas.filter((r) => !r.cancelada && num(r.importe) > 0 && num(r.cobrado) < esperadoReserva(r) - 0.005).sort((a, b) => (a.entrada < b.entrada ? -1 : 1));
+  const form = abrirDialogo({
+    titulo: 'Cobro de Airbnb o Booking',
+    cuerpo: html`
+      ${pendientes.length ? html`<div class="pendientes-reserva"><p class="muted small">¿Es el pago de una reserva que ya tienes apuntada? Tócala para marcarla cobrada:</p>
+        ${pendientes.slice(0, 5).map((r) => html`<button type="button" class="btn btn-sm" data-cobrar-reserva="${r.id}">${r.huesped} · ${fmtFecha(r.entrada, { corto: true })} · ${fmtEUR(esperadoReserva(r) - num(r.cobrado))}</button>`)}</div>` : ''}
+      <div class="form-grid">
+        ${ts.length > 1 ? campo('Piso', sel('pisoId', ts.map((p) => ({ v: p.id, t: p.nombre })), pid, { req: true }), { clase: 'span2' }) : html`<input type="hidden" name="pisoId" value="${pid}">`}
+        ${campo('Plataforma', sel('canal', ['Airbnb', 'Booking', 'Directo', 'Otro'].map((c) => ({ v: c, t: c })), 'Airbnb'))}
+        ${campo('Importe recibido', money('importe', '', { req: true }), { ayuda: 'Lo que ha llegado a tu cuenta.' })}
+        ${campo('Fecha del cobro', inp('fecha', today(), { type: 'date', req: true }))}
+        ${campo('Huésped (opcional)', inp('huesped', ''))}
+        ${campo('Entrada (opcional)', inp('entrada', '', { type: 'date' }), { ayuda: 'Vacío = la fecha del cobro.' })}
+        ${campo('Noches', inp('noches', 1, { type: 'number', min: 1, max: 60 }))}
+      </div>`,
+    submit: (d, f) => {
+      const importe = r2(num(d.importe));
+      if (!(importe > 0)) return error(f, 'Indica el importe recibido.');
+      const entrada = d.entrada || d.fecha;
+      const salida = addDays(entrada, Math.max(1, num(d.noches) | 0));
+      const choques = solapes(app.s.reservas.filter((x) => x.pisoId === d.pisoId), entrada, salida);
+      if (choques.length) return error(f, `Esas fechas coinciden con la reserva de ${choques[0].huesped} (${fmtFecha(choques[0].entrada, { corto: true })} → ${fmtFecha(choques[0].salida, { corto: true })}). Si es su pago, tócala arriba; si no, cambia la entrada.`);
+      app.s.reservas.push({
+        id: uid(), cancelada: false, pisoId: d.pisoId, huesped: d.huesped || `Huésped de ${d.canal}`, telefono: '', canal: d.canal,
+        entrada, salida, huespedes: 1, importe, comision: 0, comisionDescontada: true, cobrado: importe, fechaCobro: d.fecha,
+        pagos: [{ fecha: d.fecha, importe }], vencimiento: d.fecha, notas: 'Cobro apuntado sin el detalle de la estancia.',
+      });
+      commit(`Cobro de ${d.canal} apuntado · ${fmtEUR(importe)}`);
+    },
+  });
+  form.querySelectorAll('[data-cobrar-reserva]').forEach((b) => b.addEventListener('click', () => cobrar('reserva', b.dataset.cobrarReserva)));
+}
+
 export function formReserva(id, { pisoId, fecha } = {}) {
   const r = id ? app.s.reservas.find((x) => x.id === id) : null;
   const ts = turisticos();

@@ -20,7 +20,7 @@ import { guardarArchivo, leerBlob, obtenerBlob, ponerBlob, crearZip, leerZip, ex
 import { iniciarEscena, irAPlanta, plantaDe, asomar, SECCIONES, numeroSeccion, definirPisos, nombrarPisos } from './building.js';
 import { entrar, pildoras, indicadorNav } from './motion.js';
 
-app.version = '2.17.1';
+app.version = '2.18.0';
 
 const NAV = [
   ['', 'Panel', 'panel'],
@@ -304,6 +304,7 @@ const acciones = {
   'editar-recurrente': (el) => F.formRecurrente(el.dataset.id),
   'nueva-hipoteca': (el) => F.formHipoteca(null, el.dataset.piso),
   'editar-hipoteca': (el) => F.formHipoteca(el.dataset.id),
+  'cobro-turistico': (el) => F.formCobroTuristico(el.dataset.piso),
   'nueva-reserva': (el) => F.formReserva(null, { pisoId: el.dataset.piso, fecha: el.dataset.fecha }),
   'editar-reserva': (el) => F.formReserva(el.dataset.id),
   'plantillas-defecto': () => { app.s.ajustes.plantillas = { ...PLANTILLAS }; commit('Textos restaurados'); },

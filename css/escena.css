@@ -677,3 +677,5 @@ body:has(dialog[open]) .micro-fab { visibility: hidden; }
 .ticket { margin: 0; width: min(100%, 420px); }
 .ticket canvas { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
 .ticket figcaption { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.pendientes-reserva { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pendientes-reserva p { width: 100%; margin: 0; }
